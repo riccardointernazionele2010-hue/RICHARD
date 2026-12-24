@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monitor Terremoti</title>
+<meta name="claude:search" content="Monitor minimal di terremoti in stile liquid glass: elenco con ricerca e filtri, radar delle distanze da una città, dettaglio delle scosse, importazione di file USGS e checklist di emergenza.">
+<style>
+:root{box-sizing:border-box;--bg:#e9eef6;--a:#7aa2ff;--b:#ff9ec7;--c:#7be0cf;--g:rgba(255,255,255,.42);--g2:rgba(255,255,255,.7);--e:rgba(255,255,255,.75);--s:rgba(30,40,70,.12);--t:#141720;--m:rgba(20,23,32,.55);--ac:#3565f0;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0c13;--g:rgba(255,255,255,.07);--g2:rgba(255,255,255,.14);--e:rgba(255,255,255,.16);--s:rgba(0,0,0,.5);--t:#f1f3f8;--m:rgba(241,243,248,.55);--ac:#8aadff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0a0c13;--g:rgba(255,255,255,.07);--g2:rgba(255,255,255,.14);--e:rgba(255,255,255,.16);--s:rgba(0,0,0,.5);--t:#f1f3f8;--m:rgba(241,243,248,.55);--ac:#8aadff;color-scheme:dark}
+*,*:before,*:after{box-sizing:inherit;-webkit-tap-highlight-color:transparent}
+button,a,label,summary,nav,svg,#map{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.blob{position:fixed;width:65vmax;height:65vmax;border-radius:50%;opacity:.42;z-index:-1;pointer-events:none;}
+@keyframes f{to{transform:translate(8vw,6vh) scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.blob{animation:none}}
+main{max-width:600px;margin:0 auto;padding:20px 16px 110px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:1.7rem;letter-spacing:-.03em;margin:0}
+.sub{color:var(--m);font-size:.8rem}
+.glass,.btn,nav{background:var(--g);border:1px solid var(--e);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);box-shadow:inset 0 1px 0 var(--e),0 8px 30px var(--s)}
+.glass{border-radius:24px;padding:16px 18px;margin-bottom:12px}
+button,input,select{font:inherit;color:var(--t)}
+button{cursor:pointer;background:none;border:0}
+.btn{border-radius:99px;padding:7px 14px;font-size:.82rem;border:1px solid var(--e)}
+input[type=search],input[type=text],select{width:100%;background:var(--g2);border:1px solid var(--e);border-radius:14px;padding:10px 14px;outline:none}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--ac)}
+.chips{display:flex;gap:6px;margin:10px 0;overflow-x:auto}
+.chips button{white-space:nowrap}
+.on{background:var(--ac)!important;color:#fff!important}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.v{font-size:1.45rem;font-weight:600;font-variant-numeric:tabular-nums}
+.l{font-size:.68rem;color:var(--m);text-transform:uppercase;letter-spacing:.07em}
+.bars{display:flex;align-items:flex-end;gap:5px;height:56px;margin-top:14px}
+.bars i{flex:1;border-radius:6px;min-height:3px;transition:height .4s}
+.q{display:flex;gap:13px;align-items:center;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--e)}
+.q:first-child{border:0}
+.dot{flex:none;width:44px;height:44px;border-radius:15px;display:grid;place-items:center;color:#fff;font-weight:650;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.q b{display:block;font-weight:550}
+small{color:var(--m)}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;padding:5px;border-radius:99px;z-index:5}
+nav button{white-space:nowrap;padding:10px 14px;border-radius:99px;font-size:.85rem}
+section[hidden]{display:none}
+nav,nav button{touch-action:none}
+nav button{position:relative;z-index:1;transition:color .25s}
+nav button.on{background:none!important;color:var(--ac)!important;font-weight:600}
+.lens{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:99px;pointer-events:none;will-change:transform;background:radial-gradient(120% 80% at 30% 0%,var(--e),transparent 55%),var(--g);border:1px solid var(--e);box-shadow:inset 0 1px 2px var(--e),inset 0 -8px 14px var(--g2),inset 6px 0 10px -6px var(--a),inset -6px 0 10px -6px var(--b),0 6px 18px var(--s);contain:layout style}
+nav button i{display:inline-block;font-style:normal;pointer-events:none;transform-origin:50% 70%;will-change:transform}
+section:not([hidden]){animation:in .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@media(prefers-reduced-motion:reduce){section:not([hidden]){animation:none}}
+
+svg{display:block;width:100%;height:auto}
+h2{font-size:.95rem;margin:0 0 8px}
+label.ck{display:flex;gap:10px;padding:7px 0;align-items:center}
+.ck input{width:18px;height:18px;accent-color:var(--ac)}
+progress{width:100%;height:6px;accent-color:var(--ac)}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .glass{width:100%;max-width:600px;background:var(--g2);margin:0;border-radius:30px 30px 0 0;padding:22px 22px calc(26px + env(safe-area-inset-bottom,0px))}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.file{display:inline-block}
+a.btn{display:inline-block;color:var(--t);text-decoration:none;white-space:nowrap}
+#hero{text-align:center;padding:9vh 0 7vh}
+#hero .big{font-size:6.5rem;font-weight:200;letter-spacing:-.05em;line-height:1}
+#recent{padding:0 6px}
+</style>
+</head>
+<body>
+<div class="blob" style="background:radial-gradient(closest-side,var(--a),transparent);top:-22vmax;left:-20vmax"></div>
+<div class="blob" style="background:radial-gradient(closest-side,var(--b),transparent);bottom:-28vmax;right:-22vmax"></div>
+<div class="blob" style="background:radial-gradient(closest-side,var(--c),transparent);top:30vh;left:40vw;opacity:.22"></div>
+<main>
+<header><div><h1>Terremoti</h1><div class="sub" id="src">Dati di esempio, non in tempo reale</div></div><button class="btn" id="theme">◐ Tema</button></header>
+
+<section id="v-home"><div id="hero"></div><div id="recent"></div></section>
+<section id="v-list" hidden>
+<div class="glass"><div class="stats">
+<div><div class="v" id="n"></div><div class="l">Eventi</div></div>
+<div><div class="v" id="max"></div><div class="l">Max</div></div>
+<div><div class="v" id="dep"></div><div class="l">Prof. km</div></div></div>
+<div class="bars" id="bars" aria-hidden="true"></div><small>Magnitudo massima, ultimi 10 giorni dei dati</small></div>
+<input type="search" id="find" placeholder="Cerca un luogo" aria-label="Cerca un luogo">
+<div class="chips" id="chips"></div>
+<div class="glass" id="list"></div>
+<div class="glass"><h2>Per intensità</h2><div id="classes"></div></div>
+<div class="glass"><h2>Carica dati reali</h2><small>Scarica un file GeoJSON dal sito USGS (earthquake.usgs.gov, sezione Feeds) e aprilo qui.</small><br><br><label class="btn file">Apri file<input type="file" id="file" accept=".geojson,.json" hidden></label> <small id="msg" role="status"></small></div>
+</section>
+
+<section id="v-map" hidden>
+<div class="glass"><h2>Mappa del mondo</h2><div id="map" style="height:300px"></div><small>Trascina e pizzica per esplorare. Tocca un punto per i dettagli e per aprirlo in Google Earth.</small></div>
+<div class="glass"><h2>Google Earth</h2><small>Vista satellitare delle zone sismiche, in una nuova scheda.</small><div class="chips" id="zones"></div></div>
+<div class="glass"><h2>La mia città</h2><select id="city" aria-label="Città di riferimento"></select></div>
+<div class="glass"><svg id="radar" viewBox="-160 -160 320 320" role="img" aria-label="Radar delle scosse"></svg>
+<small>Nord in alto. Anelli a 100, 1.000 e 10.000 km (scala logaritmica). Tocca un punto. Segue i filtri dell’elenco.</small></div>
+<div class="glass" id="near"></div>
+</section>
+
+<section id="v-safe" hidden>
+<div class="glass"><h2>Prima</h2>Fissa al muro librerie e mobili alti. Tieni gli oggetti pesanti in basso. Scopri dove si chiudono gas, acqua e luce e concorda un piano con chi vive con te.</div>
+<div class="glass"><h2>Durante la scossa</h2>Riparati sotto un tavolo robusto o vicino a un muro portante. Stai lontano da vetri e mobili alti. Non usare l’ascensore.</div>
+<div class="glass"><h2>Dopo</h2>Controlla chi ti sta vicino, chiudi gas, acqua e luce se puoi farlo in sicurezza ed esci con cautela. Aspettati altre scosse.</div>
+<div class="glass"><h2>Numeri utili</h2><div class="grid"><div><div class="l">Emergenza unica</div><div class="v">112</div></div><div><div class="l">Vigili del fuoco</div><div class="v">115</div></div><div><div class="l">Emergenza sanitaria</div><div class="v">118</div></div></div></div>
+<div class="glass"><h2>Scala di magnitudo (indicativa)</h2><small>Sotto 3: di solito non avvertito<br>3–4: avvertito, danni rari<br>4–5: oggetti che oscillano, possibili lievi danni<br>5–6: danni a edifici vulnerabili<br>6 e oltre: danni potenzialmente gravi</small></div>
+<div class="glass"><h2>Kit di emergenza</h2><progress id="prog" max="7" value="0" aria-label="Completamento kit"></progress><div id="kit"></div></div>
+<div class="glass"><h2>Punto di ritrovo</h2><input type="text" id="meet" placeholder="Es. parco sotto casa"><small>Salvato solo in questo browser. In emergenza chiama il 112.</small></div>
+</section>
+
+</main>
+<nav><button data-v="home" class="on">Oggi</button><button data-v="map">Mappa</button><button data-v="list">Archivio</button><button data-v="safe">Sicurezza</button></nav>
+<div id="sheet" hidden><div class="glass" role="dialog" aria-modal="true" id="card"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js"></script>
+<script>
+const $=i=>document.getElementById(i),H=36e5;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let data=[["Appennino centrale",4.3,9,5,42.6,13.2],["Sicilia orientale",3.1,14,19,37.6,15.1],["Costa nord del Giappone",6.2,42,40,40.3,142.3],["Cile centrale",5.4,65,66,-33.1,-71.4],["Turchia orientale",4.8,11,90,38.6,39.3],["Adriatico centrale",2.6,7,120,43.2,14.9],["Nuova Zelanda, Isola del Sud",7.1,18,140,-43.5,170.5],["Grecia occidentale",3.9,22,170,38.3,21.4],["Sumatra, Indonesia",5.9,31,200,-0.8,99.9],["California meridionale",3.4,6,225,34,-117.2]]
+.map(a=>({place:a[0],mag:a[1],depth:a[2],time:Date.now()-a[3]*H,lat:a[4],lon:a[5]}));
+const cities={Roma:[41.9,12.5],Milano:[45.46,9.19],Napoli:[40.85,14.27],Torino:[45.07,7.69],Bologna:[44.49,11.34],Firenze:[43.77,11.25],"L’Aquila":[42.35,13.4],Ancona:[43.62,13.52],Bari:[41.12,16.87],Catania:[37.5,15.09],Palermo:[38.12,13.36],Cagliari:[39.22,9.12],Venezia:[45.44,12.32]};
+let min=0,sort="time",shown=[];
+const color=m=>m<3?"#34c759":m<4?"#e6b400":m<5?"#ff9500":m<6?"#ff3b30":"#8e1b15";
+const when=t=>new Date(t).toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const R=Math.PI/180;
+function geo(q){const[a,o]=cities[$("city").value],p=a*R,p2=q.lat*R,d=(q.lon-o)*R;
+const km=6371*Math.acos(Math.min(1,Math.max(-1,Math.sin(p)*Math.sin(p2)+Math.cos(p)*Math.cos(p2)*Math.cos(d))));
+return{km,br:Math.atan2(Math.sin(d)*Math.cos(p2),Math.cos(p)*Math.sin(p2)-Math.sin(p)*Math.cos(p2)*Math.cos(d))}}
+const row=(q,i,x)=>`<button class="q" data-i="${data.indexOf(q)}"><span class="dot" style="background:${color(q.mag)}">${q.mag.toFixed(1)}</span><span><b>${esc(q.place)}</b><small>${x||when(q.time)+" · "+Math.round(q.depth)+" km di profondità"}</small></span></button>`;
+const earth=(a,o)=>`https://earth.google.com/web/search/${a.toFixed(3)},${o.toFixed(3)}`;
+let chart;
+function drawMap(){
+if(!window.echarts){$("map").innerHTML="<small>Mappa non disponibile: controlla la connessione.</small>";return}
+if($("v-map").hidden)return;
+chart=chart||echarts.init($("map"));chart.resize();
+const css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue(n).trim();
+chart.off("click");chart.on("click",p=>{if(p.data&&p.data.k!=null)open_(data[p.data.k])});
+chart.setOption({geo:{map:"world",roam:true,zoom:1.2,scaleLimit:{min:1,max:12},itemStyle:{areaColor:v("--g2"),borderColor:v("--m"),borderWidth:.4},emphasis:{itemStyle:{areaColor:v("--g2")},label:{show:false}}},
+series:[{type:"scatter",coordinateSystem:"geo",data:shown.slice(0,500).map(q=>({value:[q.lon,q.lat,q.mag],k:data.indexOf(q),itemStyle:{color:color(q.mag),opacity:.85}})),symbolSize:x=>4+x[2]*1.8}]})}
+function home(){
+const l=[...data].sort((a,b)=>b.time-a.time),q=l[0];
+$("hero").innerHTML=`<div class="l">Ultima scossa</div><div class="big">${q.mag.toFixed(1)}</div><b>${esc(q.place)}</b><br><small>${when(q.time)}</small><br><br><button class="btn" data-i="${data.indexOf(q)}">Dettagli</button>`;
+$("recent").innerHTML=l.slice(1,4).map(q=>row(q,0,when(q.time))).join("")}
+function render(){
+home();
+const f=$("find").value.toLowerCase();
+shown=data.filter(q=>q.mag>=min&&q.place.toLowerCase().includes(f)).sort((a,b)=>sort=="mag"?b.mag-a.mag:b.time-a.time);
+$("n").textContent=shown.length;
+$("max").textContent=shown.length?Math.max(...shown.map(q=>q.mag)).toFixed(1):"–";
+$("dep").textContent=shown.length?Math.round(shown.reduce((s,q)=>s+q.depth,0)/shown.length):"–";
+const last=data.reduce((m,q)=>Math.max(m,q.time),0);
+$("bars").innerHTML=[...Array(10)].map((_,k)=>{const d=9-k,m=shown.reduce((m,q)=>Math.floor((last-q.time)/(24*H))==d?Math.max(m,q.mag):m,0);return`<i style="height:${Math.max(3,m*7)}px;background:${m?color(m):"var(--e)"}"></i>`}).join("");
+$("list").innerHTML=shown.slice(0,100).map((q,i)=>row(q,i)).join("")||"<small>Nessun evento trovato.</small>";
+const g=shown.map((q,i)=>({q,i,...geo(q)}));
+$("radar").innerHTML=[50,100,150].map(r=>`<circle r="${r}" fill="none" stroke="currentColor" opacity=".15"/>`).join("")+`<text y="-150" dy="-2" text-anchor="middle" font-size="10" fill="currentColor">N</text><circle r="4" fill="var(--ac)"/>`+
+g.slice(0,300).map(e=>{const r=Math.min(155,Math.max(8,(Math.log10(Math.max(e.km,1))-1)*50));return`<circle data-i="${data.indexOf(e.q)}" cx="${r*Math.sin(e.br)}" cy="${-r*Math.cos(e.br)}" r="${3+e.q.mag}" fill="${color(e.q.mag)}" opacity=".85" style="cursor:pointer"><title>${esc(e.q.place)}</title></circle>`}).join("");
+$("classes").innerHTML=[["Lievi (sotto 4)",0,4],["Moderati (4–6)",4,6],["Forti (6 e oltre)",6,99]].map(c=>`<div class="ck" style="display:flex;justify-content:space-between;padding:6px 0"><span>${c[0]}</span><b>${shown.filter(q=>q.mag>=c[1]&&q.mag<c[2]).length}</b></div>`).join("");
+drawMap();
+$("near").innerHTML="<h2>Più vicine</h2>"+g.sort((a,b)=>a.km-b.km).slice(0,3).map(e=>row(e.q,e.i,Math.round(e.km).toLocaleString("it-IT")+" km da "+$("city").value)).join("");
+}
+function chips(){$("chips").innerHTML=[0,3,4,5,6].map(m=>`<button class="btn ${m==min?"on":""}" data-m="${m}">${m?"M "+m+"+":"Tutte"}</button>`).join("")+`<button class="btn" data-s>⇅ ${sort=="time"?"Recenti":"Forti"}</button>`}
+function open_(q){const t=Math.pow(10,1.5*q.mag+4.8)/4.184e9;
+$("card").innerHTML=`<h1>M ${q.mag.toFixed(1)}</h1><b>${esc(q.place)}</b><div class="grid"><div><div class="l">Quando</div>${when(q.time)}</div><div><div class="l">Profondità</div>${Math.round(q.depth)} km</div><div><div class="l">Distanza</div>${Math.round(geo(q).km).toLocaleString("it-IT")} km da ${$("city").value}</div><div><div class="l">Coordinate</div>${q.lat.toFixed(2)}, ${q.lon.toFixed(2)}</div><div><div class="l">Energia stimata</div>≈ ${t<1?t.toFixed(2):Math.round(t).toLocaleString("it-IT")} t di TNT</div></div><a class="btn" target="_blank" rel="noopener" href="${earth(q.lat,q.lon)}">Apri in Google Earth ↗</a> <button class="btn on" id="x">Chiudi</button>`;
+$("sheet").hidden=false;$("x").focus()}
+document.addEventListener("click",e=>{const el=e.target.closest("[data-i],[data-m],[data-s],[data-v]");
+if(e.target.id=="x"||e.target.id=="sheet")$("sheet").hidden=true;
+if(!el)return;const d=el.dataset;
+if(d.i!=null)open_(data[d.i]);
+else if(d.v)go(d.v);
+else{if(d.m!=null)min=+d.m;else sort=sort=="time"?"mag":"time";chips();render()}});
+document.addEventListener("keydown",e=>{if(e.key=="Escape")$("sheet").hidden=true});
+$("city").innerHTML=Object.keys(cities).map(c=>`<option>${c}</option>`).join("");
+$("city").value=store.get("city","Roma");
+$("city").onchange=()=>{store.set("city",$("city").value);render()};
+$("find").oninput=render;
+const items=["Acqua e cibo a lunga conservazione","Torcia e batterie","Radio a batterie","Kit di primo soccorso","Medicinali necessari","Copie dei documenti","Power bank carico"],done=store.get("kit",[]);
+$("kit").innerHTML=items.map((t,i)=>`<label class="ck"><input type="checkbox" value="${i}" ${done.includes(i)?"checked":""}>${t}</label>`).join("");
+const kit=()=>{const v=[...document.querySelectorAll("#kit :checked")].map(c=>+c.value);$("prog").value=v.length;store.set("kit",v)};
+$("kit").onchange=kit;kit();
+$("meet").value=store.get("meet","");$("meet").oninput=()=>store.set("meet",$("meet").value);
+$("file").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
+const r=j.features.map(f=>({place:f.properties.place||"Luogo non indicato",mag:+f.properties.mag,time:+f.properties.time,lon:+f.geometry.coordinates[0],lat:+f.geometry.coordinates[1],depth:+f.geometry.coordinates[2]})).filter(q=>f_(q));
+if(!r.length)throw 0;data=r;$("src").textContent="Dati dal file caricato · ultima scossa "+when(Math.max(...r.map(q=>q.time)));$("msg").textContent=r.length+" eventi caricati";render()}catch(x){$("msg").textContent="File non valido: serve un GeoJSON USGS."}e.target.value=""};
+function f_(q){return[q.mag,q.time,q.lat,q.lon,q.depth].every(Number.isFinite)}
+$("theme").onclick=()=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme=="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=d?"light":"dark";store.set("theme",r.dataset.theme)};
+const th=store.get("theme");if(th)document.documentElement.dataset.theme=th;
+$("zones").innerHTML=[["Italia",42,12.8],["Giappone",37,138],["California",36,-119.5],["Cile",-33,-71],["Indonesia",-2,110]].map(z=>`<a class="btn" target="_blank" rel="noopener" href="${earth(z[1],z[2])}">${z[0]} ↗</a>`).join("");
+chips();render();
+$("theme").addEventListener("click",drawMap);addEventListener("resize",()=>chart&&chart.resize());
+const nav=document.querySelector("nav"),tabs=[...nav.querySelectorAll("button")],lens=document.createElement("span");
+lens.className="lens";nav.appendChild(lens);
+let mapT;
+function go(v){if($("v-"+v).hidden){["home","map","list","safe"].forEach(x=>$("v-"+x).hidden=x!=v);tabs.forEach(b=>b.classList.toggle("on",b.dataset.v==v));scrollTo(0,0);clearTimeout(mapT);if(v=="map")mapT=setTimeout(drawMap,300);place()}}
+function nearest(x){return tabs.reduce((a,b)=>{const d=t=>{const r=t.getBoundingClientRect();return Math.abs(x-(r.left+r.width/2))};return d(b)<d(a)?b:a})}
+tabs.forEach(b=>{const t=b.textContent;b.setAttribute("aria-label",t);b.innerHTML=[...t].map(c=>`<i aria-hidden="true">${c}</i>`).join("")});
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let held=false,x=null,w=0,vx=0,tx=0,tw=0,g=0,raf=0;
+function wake(){if(!raf)raf=requestAnimationFrame(frame)}
+let geom=[],box,last=0,pageT,hover;
+function measure(){box=nav.getBoundingClientRect();geom=tabs.map(b=>({b,l:b.offsetLeft,w:b.offsetWidth,c:[...b.querySelectorAll("i")].map(el=>({el,x:b.offsetLeft+el.offsetLeft+el.offsetWidth/2,m:0}))}))}
+function place(){if(held)return;measure();const t=geom.find(o=>o.b.classList.contains("on"));tw=t.w;tx=t.l+tw/2;if(x===null||still){x=tx;w=tw}wake()}
+function frame(now){
+const dt=last?Math.min(2.5,(now-last)/16.67):1;last=now;
+for(let i=0,n=Math.ceil(dt*2),h=dt/n;i<n;i++){vx+=((tx-x)*(held?.22:.12)-vx*(held?.5:.36))*h;x+=vx*h}
+const e=1-Math.pow(.8,dt);w+=(tw-w)*e;g+=((held?1:0)-g)*e;
+if(still){x=tx;w=tw;vx=0;g=0}
+const k=Math.min(Math.abs(vx)/34,.3);
+lens.style.width=w.toFixed(1)+"px";
+lens.style.transform=`translate3d(${x-w/2}px,0,0) scale(${1+k+g*.1},${1-k*.38+g*.22})`;
+const amp=Math.max(g,Math.min(1,Math.abs(vx)/7));
+geom.forEach(o=>o.c.forEach(c=>{const d=(c.x-x)/19,m=amp*Math.exp(-d*d);if(Math.abs(m-c.m)<.004)return;c.m=m;c.el.style.transform=m<.01?"":`translate3d(0,${-m*4}px,0) scale(${1+m*.6})`}));
+if(Math.abs(tx-x)>.2||Math.abs(vx)>.1||Math.abs(tw-w)>.2||Math.abs((held?1:0)-g)>.01)raf=requestAnimationFrame(frame);else{raf=0;last=0}}
+function drag(e){const p=e.clientX-box.left-1,t=geom.reduce((a,b)=>Math.abs(p-b.l-b.w/2)<Math.abs(p-a.l-a.w/2)?b:a);
+tw=t.w;tx=Math.max(tw/2+4,Math.min(box.width-tw/2-6,p));wake();
+if(hover!==t.b){hover=t.b;clearTimeout(pageT);pageT=setTimeout(()=>go(t.b.dataset.v),110)}}
+nav.addEventListener("pointerdown",e=>{measure();hover=null;held=true;nav.setPointerCapture(e.pointerId);drag(e)});
+nav.addEventListener("pointermove",e=>{if(held)drag(e)});
+const drop=()=>{if(!held)return;held=false;clearTimeout(pageT);if(hover)go(hover.dataset.v);place()};
+nav.addEventListener("pointerup",drop);nav.addEventListener("pointercancel",drop);
+addEventListener("resize",place);place();
+document.fonts&&document.fonts.ready.then(place);
+</script>
+</body>
+</html>
